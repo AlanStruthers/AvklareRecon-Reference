@@ -1,0 +1,80 @@
+@page "/reconciliation"
+@using Avklare.Recon.Web.Demonstration
+
+<PageHeader Title="Reconciliation" Description="See whether payments and network fees explain the closing balances." />
+<p><a href="/wallets">Return to wallet portfolio</a></p>
+<section class="panel">
+    <h2>@(Wallet is not null && !InvalidSelection ? $"Wallet {Wallet}" : "Offline sample")</h2>
+    <form method="get" action="/reconciliation" class="reconciliation-filters">
+        @if (Wallet is null || InvalidSelection)
+        {
+            <div>
+                <label for="sample-period">Period</label>
+                <select id="sample-period" name="period">
+                    <option value="all" selected="@(Period is null or "all")">Both periods</option>
+                    <option value="1" selected="@(Period == "1")">Period 1</option>
+                    <option value="2" selected="@(Period == "2")">Period 2</option>
+                </select>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="wallet" value="@Wallet" />
+            <input type="hidden" name="period" value="all" />
+        }
+        <div>
+            <label for="sample-condition">Scenario</label>
+            <select id="sample-condition" name="condition">
+                <option value="baseline" selected="@(Condition is null or "baseline")">Sample with no changes</option>
+                <option value="missing-record" selected="@(Condition == "missing-record")">Missing transaction</option>
+                <option value="discrepancy" selected="@(Condition == "discrepancy")">Wallet A closing balance differs</option>
+                <option value="missing-closing" selected="@(Condition == "missing-closing")">Wallet A closing balance is missing</option>
+            </select>
+        </div>
+        <button type="submit">Run sample</button>
+    </form>
+    @if (InvalidSelection)
+    {
+        <p role="alert">Select a supported sample period and scenario.</p>
+    }
+</section>
+
+<NativeXrpSampleResult Wallets="Wallets" Condition="SelectedCondition" SampleDownloadUrl="@DownloadUrl" />
+
+@code {
+    [Parameter, SupplyParameterFromQuery(Name = "period")] public string? Period { get; set; }
+    [Parameter, SupplyParameterFromQuery(Name = "condition")] public string? Condition { get; set; }
+    [Parameter, SupplyParameterFromQuery(Name = "wallet")] public string? Wallet { get; set; }
+
+    private SampleCondition SelectedCondition { get; set; }
+    private bool InvalidSelection { get; set; }
+    private IReadOnlyList<SampleWallet> Wallets { get; set; } = [];
+    private string? DownloadUrl => Wallet is not null && !InvalidSelection && SelectedCondition == SampleCondition.Baseline
+        ? NativeXrpSampleFiles.DownloadPath(Wallet) : null;
+
+    protected override void OnParametersSet()
+    {
+        Wallets = [];
+        InvalidSelection = false;
+        if (Period is null && Condition is null && Wallet is null)
+            return;
+
+        int? period = Period switch { "all" => 0, "1" => 1, "2" => 2, _ => null };
+        SampleCondition? condition = Condition switch
+        {
+            "baseline" => SampleCondition.Baseline,
+            "missing-record" => SampleCondition.MissingRecord,
+            "discrepancy" => SampleCondition.Discrepancy,
+            "missing-closing" => SampleCondition.MissingClosing,
+            _ => null
+        };
+        InvalidSelection = period is null || condition is null ||
+            (Wallet is not null && (period != 0 || !NativeXrpSample.WalletRoles.Contains(Wallet)));
+        if (!InvalidSelection && period is { } supportedPeriod && condition is { } supportedCondition)
+        {
+            SelectedCondition = supportedCondition;
+            Wallets = NativeXrpSample.Reconcile(supportedPeriod, supportedCondition)
+                .Where(wallet => Wallet is null || wallet.Role == Wallet).ToArray();
+        }
+    }
+}

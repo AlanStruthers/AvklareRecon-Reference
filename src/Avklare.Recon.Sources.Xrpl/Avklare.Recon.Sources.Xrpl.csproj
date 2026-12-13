@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Avklare.Recon.Data.Tests" />
+    <InternalsVisibleTo Include="Avklare.Recon.Sources.Xrpl.Tests" />
+    <InternalsVisibleTo Include="Avklare.Recon.Web" />
+    <ProjectReference Include="../Avklare.Recon.Application/Avklare.Recon.Application.csproj" />
+  </ItemGroup>
+</Project>

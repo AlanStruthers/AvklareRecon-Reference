@@ -1,0 +1,2 @@
+<div class="table-scroll" role="region" aria-label="@Caption" tabindex="0"><table><caption>@Caption</caption><thead>@Header</thead><tbody>@ChildContent</tbody></table></div>
+@code { [Parameter,EditorRequired] public string Caption {get;set;}=""; [Parameter] public RenderFragment? Header {get;set;} [Parameter] public RenderFragment? ChildContent {get;set;} }

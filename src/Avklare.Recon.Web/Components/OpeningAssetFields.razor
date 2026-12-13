@@ -1,0 +1,10 @@
+@using Avklare.Recon.Application
+<details open="@(Index==0||Value is not null)"><summary>Asset @(Index+1) @Value?.Currency</summary><div class="asset-fields">
+<label for="@($"currency-{Index}")">Currency code</label><input id="@($"currency-{Index}")" name="@($"Currency{Index}")" value="@(Value?.Currency??(Index==0?"XRP":""))" maxlength="40" aria-describedby="balance-help" />
+<label for="@($"issuer-{Index}")">Issuer (leave blank for XRP)</label><input id="@($"issuer-{Index}")" name="@($"Issuer{Index}")" value="@Value?.Issuer" maxlength="35" />
+<label for="@($"quantity-{Index}")">Exact opening quantity</label><input id="@($"quantity-{Index}")" name="@($"Quantity{Index}")" value="@Value?.Quantity" maxlength="260" inputmode="decimal" />
+</div></details>
+@code {
+    [Parameter] public int Index{get;set;}
+    [Parameter] public OpeningDeclaration? Value{get;set;}
+}

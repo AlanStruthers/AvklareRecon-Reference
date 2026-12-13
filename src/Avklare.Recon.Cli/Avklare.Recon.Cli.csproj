@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Avklare.Recon.Application/Avklare.Recon.Application.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Data/Avklare.Recon.Data.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Formats/Avklare.Recon.Formats.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Sources.Xrpl/Avklare.Recon.Sources.Xrpl.csproj" />
+  </ItemGroup>
+</Project>

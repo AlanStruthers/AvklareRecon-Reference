@@ -1,0 +1,115 @@
+@page "/wallets/managed"
+@using Avklare.Recon.Application
+@using Avklare.Recon.Data
+@using Avklare.Recon.Web.Demonstration
+@using Avklare.Recon.Web.Portfolio
+@inject IServiceProvider Services
+@inject PortfolioSession Session
+@inject ManagedWalletSettings Settings
+<PageHeader Title="Managed Testnet wallets" Description="Disposable wallets for the XRPL Testnet demonstration. Never use these credentials for real assets." />
+@if (!Settings.Enabled)
+{
+    <p>Managed wallets are unavailable on this installation.</p>
+}
+else
+{
+    @if (Session.CanWrite)
+    {
+        <section class="panel" id="create-demo-wallet">
+            <h2>@(Settings.GuidedDemo ? "1. Create two wallets" : "Create a wallet")</h2>
+            <form method="post" action="/wallets/managed/change">
+                <AntiforgeryToken />
+                <input type="hidden" name="Action" value="Create" />
+                <input type="hidden" name="WalletId" value="@NewWallet" />
+                <input type="hidden" name="OperationId" value="@NewOperation" />
+                <label for="managed-label">Wallet label</label>
+                <input id="managed-label" name="Label" maxlength="100" required />
+                <button type="submit">Request wallet</button>
+            </form>
+        </section>
+    }
+    <section class="panel" id="demo-funding">
+        <h2>@(Settings.GuidedDemo ? "2. Request offline funding" : "Wallet requests")</h2>
+        @if (Settings.GuidedDemo)
+        {
+            <p>Refresh this page to check for an attributable fixture credit. The managed worker permits one funding dispatch per owner per UTC day, including offline funding.</p>
+        }
+        <p>@(Settings.FundingEpoch is null ? "Funding is disabled." : "Funding and ledger observations use offline fixtures.")</p>
+        @if (Operations.Count == 0)
+        {
+            <p>No managed wallet requests.</p>
+        }
+        @foreach (var operation in Operations)
+        {
+            var wallet = Wallets.FirstOrDefault(item => item.WalletId == operation.WalletId);
+            <article>
+                <h3>@(wallet?.Label ?? "Wallet request")</h3>
+                @if (wallet is not null)
+                {
+                    <a class="wallet-address" href="/wallets/@wallet.WalletId">@wallet.Address</a>
+                }
+                <p>@Describe(operation)</p>
+                @if (operation is { State: "Done", Receipt: null, HasRetired: true })
+                {
+                    <p>Funding is permanently disabled for this retired wallet.</p>
+                }
+                @if (operation.Receipt is not null)
+                {
+                    <p>@(operation.Live ? "Testnet" : "Offline") faucet receipt @(operation.Receipt == "Unknown" ? "has an unknown outcome" : "acknowledged the request").</p>
+                }
+                @if (operation.Observation is "Observed" or "Attributable")
+                {
+                    <p>@(operation.Live ? "Endpoint-attested Testnet credit" : "Fixture credit") @operation.DeliveredDrops drops. Sender fee @operation.FeeDrops drops.
+                        @(operation.Observation == "Attributable" ? "The transaction matched the acknowledgement hash." : "The credit has no verified link to this faucet request.")</p>
+                    @if (operation.Live)
+                    {
+                        <p>This observation does not establish independently verified financial evidence or statement eligibility.</p>
+                    }
+                }
+                @if (Session.CanWrite && Settings.FundingEpoch is not null && wallet is { State: "Pending" }
+                    && operation is { State: "Done", Receipt: null, HasRetired: false } && !Operations.Any(other =>
+                        other.WalletId == operation.WalletId && other.OperationId != operation.OperationId && other.State != "Refused"))
+                {
+                    <form method="post" action="/wallets/managed/change">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="Action" value="Fund" />
+                        <input type="hidden" name="WalletId" value="@wallet.WalletId" />
+                        <input type="hidden" name="OperationId" value="@Guid.NewGuid()" />
+                        <input type="hidden" name="Version" value="@wallet.Version" />
+                        <button type="submit">Request offline funding</button>
+                    </form>
+                }
+            </article>
+        }
+    </section>
+    @if (Settings is { GuidedDemo: true, Live: false })
+    {
+        <GuidedDemoPanel Operations="Operations" Wallets="Wallets" RequestedRun="@DemoRun" Problem="@DemoProblem" />
+    }
+}
+@code {
+    [SupplyParameterFromQuery(Name = "demoRun")] private string? DemoRun { get; set; }
+    [SupplyParameterFromQuery(Name = "demoProblem")] private string? DemoProblem { get; set; }
+    private Guid NewWallet { get; } = Guid.NewGuid();
+    private Guid NewOperation { get; } = Guid.NewGuid();
+    private IReadOnlyList<ManagedOperation> Operations { get; set; } = [];
+    private IReadOnlyList<PortfolioWallet> Wallets { get; set; } = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Settings.Enabled) return;
+        Operations = await Services.GetRequiredService<IManagedWalletOperations>().ReadAsync(Session.Actor, null, CancellationToken.None);
+        Wallets = await Services.GetRequiredService<IWalletPortfolio>().ReadAsync(Session.Actor);
+    }
+
+    private static string Describe(ManagedOperation operation) => operation.State switch
+    {
+        "Unresolved" when operation.Observation == "Observed" => "Credit observed. Faucet attribution remains unresolved.",
+        "Queued" or "Leased" => "Request pending",
+        "Dispatch" or "Awaiting" or "Observing" => operation.Live ? "Waiting for Testnet evidence" : "Waiting for fixture evidence",
+        "Done" => "Request complete",
+        "Unresolved" => "The latest observation did not confirm a matching credit",
+        "Quarantined" => "Quarantined after recovery",
+        _ => "Request refused"
+    };
+}

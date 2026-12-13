@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>ae94b687b7f24399963239333aaec824</MsgId>
+      <CreDtTm>2026-01-03T00:00:00Z</CreDtTm>
+      <AddtlInf>Avklare Recon sample | Wallet A | Both periods | Fixture sequences 101-104 | Synthetic XRP, 1 XRP = 1000000 drops</AddtlInf>
+    </GrpHdr>
+    <Stmt>
+      <Id>ae94b687b7f24399963239333aaec824</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-01-03T00:00:00Z</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-01-01T00:00:00Z</FrDtTm>
+        <ToDtTm>2026-01-03T00:00:00Z</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id>
+          <Othr>
+            <Id>WALLET-A</Id>
+          </Othr>
+        </Id>
+        <Ccy>XRP</Ccy>
+        <Nm>Wallet A</Nm>
+      </Acct>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>OPBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="XRP">10</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-01-01T00:00:00Z</DtTm>
+        </Dt>
+      </Bal>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>CLBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="XRP">9.04997</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-01-03T00:00:00Z</DtTm>
+        </Dt>
+      </Bal>
+      <Ntry>
+        <NtryRef>E1</NtryRef>
+        <Amt Ccy="XRP">1</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Payment</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 101, evidence P01</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E2</NtryRef>
+        <Amt Ccy="XRP">0.00001</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Network fee</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 101, evidence P01</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E3</NtryRef>
+        <Amt Ccy="XRP">0.25</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Payment</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 102, evidence P02</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E4</NtryRef>
+        <Amt Ccy="XRP">0.00001</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Network fee</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 102, evidence P02</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E5</NtryRef>
+        <Amt Ccy="XRP">0.4</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Payment</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 103, evidence P03</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E6</NtryRef>
+        <Amt Ccy="XRP">0.1</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Payment</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 104, evidence P04</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E7</NtryRef>
+        <Amt Ccy="XRP">0.00001</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>Network fee</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 104, evidence P04</AddtlNtryInf>
+      </Ntry>
+      <AddtlStmtInf>Avklare Recon sample | Wallet A | Both periods | Fixture sequences 101-104 | Synthetic XRP, 1 XRP = 1000000 drops</AddtlStmtInf>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

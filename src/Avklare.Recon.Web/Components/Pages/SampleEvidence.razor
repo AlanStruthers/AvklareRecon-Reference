@@ -1,0 +1,21 @@
+@page "/evidence"
+@using Avklare.Recon.Web.Demonstration
+
+<PageHeader Title="Evidence" Description="Review the sample's balance and history checks." />
+
+<section class="panel">
+    <h2>How we checked</h2>
+    <p>The wallets, payments, fees, and balance observations are fictional. We added the captured payments and fees to the opening balance and compared the result with a separate closing balance observation.</p>
+    <p>We assessed history coverage separately. Both wallets' baseline coverage is unknown because the sample has no independently verified record set.</p>
+    <ul>
+        @foreach (var role in NativeXrpSample.WalletRoles)
+        {
+            var baseline = InSandbox ? PrivateDemoSandbox.WalletPath(role) : NativeXrpSample.BaselinePath(role);
+            <li><a href="@($"{baseline}#sample-details")">See Wallet @role reconciliation details</a></li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter] public bool InSandbox { get; set; }
+}

@@ -1,0 +1,158 @@
+@page "/demo-sandbox"
+@page "/demo-sandbox/runs/{RunId:guid}"
+@page "/demo-sandbox/wallets/{Wallet}"
+@attribute [AllowAnonymous]
+@using Avklare.Recon.Web.Demonstration
+@inject PrivateDemoSandbox Sandbox
+
+@if (CurrentView is not ("statements" or "evidence"))
+{
+    <PageHeader Title="Private demo sandbox" Description="Run an offline reconciliation, then review the saved result in Reader mode." />
+}
+
+@if (Unavailable)
+{
+    <section class="panel">
+        <h2>@(Wallet is null ? "Run unavailable" : "Wallet unavailable")</h2>
+        <p>This @(Wallet is null ? "run" : "wallet") is unavailable in the current sandbox.</p>
+        <a href="/demo-sandbox">Open your sandbox</a>
+    </section>
+}
+else if (!Started)
+{
+    <p>Your sandbox and saved run are available in this browser for up to one hour.</p>
+    <form method="post" action="/demo-sandbox/start">
+        <AntiforgeryToken />
+        <button type="submit">Start a private sandbox</button>
+    </form>
+}
+else
+{
+    <section class="panel">
+        <h2>@Mode mode</h2>
+        @if (Mode == DemoMode.Operator)
+        {
+            <form method="post" action="/demo-sandbox/mode/reader">
+                <AntiforgeryToken />
+                <button type="submit">Switch to Reader mode</button>
+            </form>
+        }
+        else
+        {
+            <p>Reader mode can open saved results.</p>
+            <form method="post" action="/demo-sandbox/mode/operator">
+                <AntiforgeryToken />
+                <button type="submit">Switch to Operator mode</button>
+            </form>
+        }
+    </section>
+
+    @if (RunId is not null && SavedRun is { } opened)
+    {
+        <p><a href="/demo-sandbox">Return to your sandbox</a></p>
+        <h2>Saved reconciliation</h2>
+        <p>Run ID <code id="demo-run-id">@opened.Id</code></p>
+        <p>Both periods · Sample with no changes</p>
+        <NativeXrpSampleResult Wallets="opened.Wallets" Condition="SampleCondition.Baseline" />
+    }
+    else if (Wallet is not null)
+    {
+        <p><a href="/demo-sandbox">Return to demo wallets</a></p>
+        <section class="panel">
+            <h2>Wallet @Wallet</h2>
+            <form method="get" action="@PrivateDemoSandbox.WalletPath(Wallet)" class="reconciliation-filters">
+                <div>
+                    <label for="wallet-scenario">Scenario</label>
+                    <select id="wallet-scenario" name="condition">
+                        <option value="baseline" selected="@(SelectedCondition == SampleCondition.Baseline)">Sample with no changes</option>
+                        <option value="missing-record" selected="@(SelectedCondition == SampleCondition.MissingRecord)">Missing transaction</option>
+                    </select>
+                </div>
+                <button type="submit">Run sample</button>
+            </form>
+        </section>
+        <NativeXrpSampleResult Wallets="SelectedWallets" Condition="SelectedCondition" SampleDownloadUrl="@DownloadUrl" />
+    }
+    else if (CurrentView == "statements")
+    {
+        <SampleStatements InSandbox="true" />
+    }
+    else if (CurrentView == "evidence")
+    {
+        <SampleEvidence InSandbox="true" />
+    }
+    else
+    {
+        <section class="panel">
+            <h2>Demo wallets</h2>
+            <p>Two fictional XRP wallets with four sample payments across two periods.</p>
+            <ul>
+                @foreach (var role in NativeXrpSample.WalletRoles)
+                {
+                    <li><a href="@PrivateDemoSandbox.WalletPath(role)">Wallet @role</a></li>
+                }
+            </ul>
+            @if (Mode == DemoMode.Operator && SavedRun is null)
+            {
+                <form method="post" action="/demo-sandbox/runs">
+                    <AntiforgeryToken />
+                    <button type="submit">Run sample reconciliation</button>
+                </form>
+            }
+        </section>
+        <section class="panel">
+            <h2>Saved reconciliation</h2>
+            @if (SavedRun is { } saved)
+            {
+                <p>Run ID <code>@saved.Id</code></p>
+                <a href="@PrivateDemoSandbox.ResultPath(saved.Id)">Open saved result</a>
+            }
+            else
+            {
+                <p>No run has been saved yet.</p>
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = default!;
+    [Parameter] public Guid? RunId { get; set; }
+    [Parameter] public string? Wallet { get; set; }
+    [SupplyParameterFromQuery] public string? Condition { get; set; }
+    [SupplyParameterFromQuery] public string? View { get; set; }
+
+    private bool Started { get; set; }
+    private bool Unavailable { get; set; }
+    private DemoMode Mode { get; set; }
+    private PrivateDemoRun? SavedRun { get; set; }
+    private string? CurrentView => Started && RunId is null && Wallet is null ? View : null;
+    private IReadOnlyList<SampleWallet> SelectedWallets { get; set; } = [];
+    private SampleCondition SelectedCondition { get; set; }
+    private string? DownloadUrl => Wallet is not null && SelectedCondition == SampleCondition.Baseline
+        ? NativeXrpSampleFiles.DownloadPath(Wallet, inSandbox: true) : null;
+
+    protected override void OnParametersSet()
+    {
+        var session = Sandbox.Find(Http.Request);
+        Started = session is not null;
+        (Mode, SavedRun) = session?.Read() ?? default;
+        Unavailable = (RunId is { } id && SavedRun?.Id != id) ||
+            (Wallet is not null && (!Started || !NativeXrpSample.WalletRoles.Contains(Wallet) ||
+                Condition is not (null or "baseline" or "missing-record")));
+        if (Unavailable)
+        {
+            // Let the component render the unavailable page before setting the HTTP status.
+            Http.Response.OnStarting(() =>
+            {
+                Http.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            });
+        }
+        else if (Wallet is not null)
+        {
+            SelectedCondition = Condition == "missing-record" ? SampleCondition.MissingRecord : SampleCondition.Baseline;
+            SelectedWallets = NativeXrpSample.Reconcile(0, SelectedCondition).Where(wallet => wallet.Role == Wallet).ToArray();
+        }
+    }
+}

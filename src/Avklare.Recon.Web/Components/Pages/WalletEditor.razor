@@ -1,0 +1,42 @@
+@page "/wallets/add"
+@page "/wallets/{WalletId:guid}"
+@using System.Text.Json
+@using Avklare.Recon.Application
+@using Avklare.Recon.Web.Portfolio
+@inject IWalletPortfolio Portfolio
+@inject PortfolioSession Session
+<PageHeader Title="@(WalletId is null?"Add Testnet wallet":"Wallet details")" Description="Offline onboarding · exact customer declarations · midnight UTC." />
+@if(Missing){<section class="panel"><h2>Wallet unavailable</h2><p>The requested wallet is unavailable.</p></section>}
+else if(!Session.CanWrite && WalletId is null){<section class="panel"><p>Your role permits viewing your portfolio and shared samples.</p></section>}
+else {
+<section class="panel"><h2>@(Wallet?.Label??"Opening information")</h2>
+@if(Wallet is not null){<p><a href="@($"/wallets/{Wallet.WalletId}/observations")">Historical opening observations</a></p>}
+<p>State: @(Wallet?.State??"Pending") · Ledger boundary: Unestablished · Lifecycle continuity: unresolved</p>
+<p>Unknown opening balances are allowed and are never zero. Declarations do not establish history completeness, balance agreement or verified evidence. Dates mean midnight UTC. Hosted demo permits today and the preceding seven UTC dates; retained history does not expire.</p>
+@if(Session.CanWrite && Wallet?.State!="Retired") {
+<form method="post" action="/portfolio/change" class="wallet-form"><AntiforgeryToken />
+<input type="hidden" name="OperationId" value="@OperationId" /><input type="hidden" name="Action" value="@(Wallet is null?"Register":"Revise")" />
+<input type="hidden" name="WalletId" value="@(WalletId??NewWalletId)" /><input type="hidden" name="ExpectedVersion" value="@(Wallet?.Version??0)" />
+<label for="wallet-label">Wallet label</label><input id="wallet-label" name="Label" value="@Wallet?.Label" required maxlength="100" />
+<label for="wallet-address">Classic Testnet public address</label><input id="wallet-address" name="Address" value="@Wallet?.Address" required maxlength="35" readonly="@(Wallet is not null)" autocomplete="off" />
+<label for="opening-date">Opening date (midnight UTC)</label><input id="opening-date" name="OpeningDate" type="date" value="@((Wallet?.OpeningDate??DateTime.UtcNow.Date).ToString("yyyy-MM-dd"))" required />
+<fieldset><legend>Opening balance declarations (optional)</legend><p id="balance-help">Leave quantities blank when unknown. Enter 0 only when declaring zero. XRP quantities use integer drops. Issued assets require an exact uppercase currency code and classic issuer address. No rounding is applied.</p>
+<OpeningAssetFields Index="0" Value="@Balances.ElementAtOrDefault(0)" />
+<details open="@(Balances.Length>1)"><summary>Additional assets (up to 15)</summary>
+@for(var i=1;i<16;i++){<OpeningAssetFields Index="i" Value="@Balances.ElementAtOrDefault(i)" />}
+</details></fieldset>
+<button type="submit">@(Wallet is null?"Register pending wallet":"Save opening revision")</button></form>
+} else if(Wallet is not null){<dl><dt>Address</dt><dd class="wallet-address">@Wallet.Address</dd><dt>Opening date (UTC)</dt><dd>@Wallet.OpeningDate.ToString("yyyy-MM-dd")</dd><dt>Customer declarations</dt><dd><DeclaredBalances Value="@Wallet.Balances" /></dd></dl>}
+@if(Session.CanWrite && Wallet is not null){<form method="post" action="/portfolio/change"><AntiforgeryToken /><input type="hidden" name="OperationId" value="@LifecycleOperation" /><input type="hidden" name="Action" value="@(Wallet.State=="Retired"?"Reactivate":"Retire")" /><input type="hidden" name="WalletId" value="@Wallet.WalletId" /><input type="hidden" name="ExpectedVersion" value="@Wallet.Version" /><input type="hidden" name="Address" value="@Wallet.Address" /><input type="hidden" name="Label" value="@Wallet.Label" /><input type="hidden" name="OpeningDate" value="@Wallet.OpeningDate.ToString("yyyy-MM-dd")" /><input type="hidden" name="Balances" value="@Wallet.Balances" /><button type="submit">@(Wallet.State=="Retired"?"Reactivate pending wallet":"Retire wallet")</button></form>}
+</section>
+@if(Wallet is not null){<section class="panel"><h2>Retained revisions</h2><p>Customer declarations and lifecycle actions are retained. Ledger continuity remains unresolved.</p><div class="table-scroll"><table><thead><tr><th>Version</th><th>Action</th><th>Opening UTC date</th><th>Recorded UTC</th><th>Declaration</th></tr></thead><tbody>@foreach(var revision in Revisions){<tr><td>@revision.Version</td><td>@revision.Action</td><td>@revision.OpeningDate.ToString("yyyy-MM-dd")</td><td>@revision.OccurredAtUtc.ToString("u")</td><td><DeclaredBalances Value="@revision.Balances" /></td></tr>}</tbody></table></div></section>}
+}
+<p><a href="/wallets">Return to portfolio</a></p>
+@code {
+    [Parameter] public Guid? WalletId{get;set;}
+    private readonly Guid OperationId=Guid.NewGuid(),NewWalletId=Guid.NewGuid(),LifecycleOperation=Guid.NewGuid();
+    private PortfolioWallet? Wallet; private bool Missing;
+    private IReadOnlyList<OpeningRevision> Revisions=[];
+    private OpeningDeclaration[] Balances=>JsonSerializer.Deserialize<OpeningDeclaration[]>(Wallet?.Balances??"[]")!;
+    protected override async Task OnParametersSetAsync(){if(WalletId is {} id){Wallet=(await Portfolio.ReadAsync(Session.Actor,id)).SingleOrDefault();Missing=Wallet is null;if(!Missing) Revisions=await Portfolio.RevisionsAsync(Session.Actor,id);}}
+}

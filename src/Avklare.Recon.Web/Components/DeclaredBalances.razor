@@ -1,0 +1,8 @@
+@using System.Text.Json
+@using Avklare.Recon.Application
+@if(Items.Length==0){<span>Unknown — no balances declared</span>}
+else {<ul class="declarations">@foreach(var item in Items){<li><strong>@item.Quantity</strong> @(item.Issuer is null?"XRP drops":item.Currency) @if(item.Issuer is not null){<span class="wallet-address"> · issuer @item.Issuer</span>}</li>}</ul>}
+@code {
+    [Parameter] public string Value{get;set;}="[]";
+    private OpeningDeclaration[] Items=>JsonSerializer.Deserialize<OpeningDeclaration[]>(Value)!;
+}

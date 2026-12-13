@@ -1,0 +1,47 @@
+@page "/wallets/{WalletId:guid}/observations"
+@attribute [Authorize(Policy=AccessPolicies.Active)]
+@using Avklare.Recon.Application
+@using Avklare.Recon.Web.Portfolio
+@using System.Text.Json
+@inject PortfolioSession Session
+@inject IWalletPortfolio Portfolio
+@inject IOpeningObservations Observations
+<PageTitle>Historical opening observations</PageTitle>
+<PageHeader Title="Historical opening observations" Description="Historical Testnet state, separate from your opening declarations." />
+@if(Wallet is null){<section class="panel"><h2>Wallet unavailable</h2><p>No wallet is available in your portfolio.</p></section>}
+else {
+<section class="panel"><h2>@Wallet.Label</h2><p class="wallet-address">@Wallet.Address</p><dl><dt>Opening midnight UTC</dt><dd>@Wallet.OpeningDate.ToString("yyyy-MM-dd")</dd><dt>Original revision</dt><dd>@Wallet.Version</dd><dt>Customer declarations</dt><dd><DeclaredBalances Value="@Wallet.Balances" /></dd></dl>
+<p>Observations are endpoint-attested. Reset and account lifecycle continuity remain unknown. They do not establish transaction history completeness, authenticated state roots, verified checkpoints or statement eligibility.</p>
+<p>Requests reserve bounded capacity. Page views do not retrieve balances. This release supports deterministic offline workers; live retrieval requires separate authorization.</p>
+@if(Session.CanWrite && Wallet.State=="Pending") {
+<form method="post" action="/portfolio/opening"><AntiforgeryToken /><input type="hidden" name="Action" value="Reserve" /><input type="hidden" name="OperationId" value="@ReserveOperation" /><input type="hidden" name="WalletId" value="@WalletId" /><input type="hidden" name="Version" value="@Wallet.Version" /><button type="submit">Request historical opening observation</button></form>
+}
+</section>
+<section class="panel"><h2>Retained observations and acceptance</h2>
+@if(Jobs.Count==0){<p>No observation has been requested.</p>}
+@foreach(var job in Jobs) {
+ var result=job.Result is null?null:JsonSerializer.Deserialize<OpeningResult>(job.Result);
+ var selected=Selections.Any(s=>s.JobId==job.JobId);
+ <article class="opening-observation"><h3>Revision @job.OriginalVersion · @job.CreatedUtc.ToString("u")</h3><dl><dt>Result</dt><dd>@(result is not null?Outcome(result.Outcome):job.State=="Terminal"?"Unavailable: stale or expired recovery receipt":"Awaiting an offline worker or recovery")</dd><dt>Acceptance</dt><dd>@(selected?"Explicitly accepted; original declaration retained":"Not accepted")</dd></dl>
+ @if(result is not null){<p>Endpoint attested · @(result.Complete?"Supported assets fully enumerated":"Enumeration is unavailable, incomplete or unsupported")</p><p>Creation, deletion, recreation and Testnet reset continuity remain unknown. State is not independently authenticated; transaction history completeness is not assessed.</p><p>Trust lines: @(result.TrustLineOutcome=="TrustLineAbsent"?"Absent at the observed boundary":result.TrustLineOutcome=="Observed"?"Observed":"Not fully assessed"). Scope: all supported account assets.</p><p>Opening state after ledger @result.Predecessor; first included ledger @result.FirstIncluded.</p>
+ <details><summary>Evidence and provenance</summary><dl><dt>Job</dt><dd>@job.JobId</dd><dt>Generation / session</dt><dd>@job.Generation / @job.SessionId</dd><dt>Endpoint</dt><dd>@result.Endpoint</dd><dt>Reader / policy</dt><dd>@result.ReaderVersion / @result.PolicyVersion</dd><dt>Predecessor hash</dt><dd class="wallet-address">@result.PredecessorHash</dd><dt>First included hash</dt><dd class="wallet-address">@result.FirstIncludedHash</dd></dl><p>Original request and response bytes are retained with SHA-256 digests in the observation evidence store.</p></details>
+ <div class="table-scroll"><table class="opening-assets"><thead><tr><th>Currency</th><th>Issuer</th><th>Exact quantity</th><th>Unit / interpretation</th></tr></thead><tbody>@foreach(var asset in result.Assets){<tr><td>@asset.Currency</td><td class="wallet-address">@(asset.Issuer??"Native")</td><td>@asset.Quantity</td><td>@asset.Unit / @(asset.Interpretation=="HolderClaim"?"Holder claim":asset.Interpretation=="Native"?"Native":"Unsupported issuer liability")</td></tr>}</tbody></table></div>
+ @if(Session.CanWrite && !selected && result.Complete && Wallet.State=="Pending" && Wallet.Version==job.OriginalVersion){
+ <form method="post" action="/portfolio/opening"><AntiforgeryToken /><input type="hidden" name="Action" value="Accept" /><input type="hidden" name="OperationId" value="@AcceptanceOperations[job.JobId]" /><input type="hidden" name="WalletId" value="@WalletId" /><input type="hidden" name="JobId" value="@job.JobId" /><label><input type="checkbox" name="Confirm" value="accept-observed-balances" required /> I explicitly select these observed balances for this original opening revision. My declaration remains unchanged.</label><button type="submit">Accept observed opening balances</button></form>
+ }
+ }
+ </article>
+}
+</section>
+}
+<p><a href="@($"/wallets/{WalletId}")">Return to wallet</a></p>
+@code {
+ [Parameter] public Guid WalletId {get;set;}
+ private PortfolioWallet? Wallet;
+ private IReadOnlyList<OpeningJob> Jobs=[];
+ private IReadOnlyList<OpeningSelection> Selections=[];
+ private readonly Guid ReserveOperation=Guid.NewGuid();
+ private readonly Dictionary<Guid,Guid> AcceptanceOperations=[];
+ private static string Outcome(string value)=>value switch{"Complete"=>"Supported assets observed","HistoricalStateUnavailable"=>"Historical state unavailable","AccountAbsent"=>"Account absent at the observed boundary","GenerationOrSessionChanged"=>"Generation or session changed","UnsupportedInterpretation"=>"Asset interpretation unsupported","UnsupportedAssetLimit"=>"Asset limit exceeded","IncompletePagination"=>"Trust-line pagination incomplete","CancelledOrTimeout"=>"Cancelled or timed out",_=>"Unavailable"};
+ protected override async Task OnParametersSetAsync(){Wallet=(await Portfolio.ReadAsync(Session.Actor,WalletId)).SingleOrDefault();if(Wallet is null)return;Jobs=await Observations.ReadAsync(Session.Actor,WalletId);Selections=await Observations.SelectionsAsync(Session.Actor,WalletId);foreach(var j in Jobs)AcceptanceOperations.TryAdd(j.JobId,Guid.NewGuid());}
+}

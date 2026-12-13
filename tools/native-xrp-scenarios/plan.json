@@ -1,0 +1,14 @@
+{
+  "id": "019a-native-xrp-v1",
+  "networkId": 1,
+  "openingDrops": "10000000",
+  "maxFeeDrops": "50",
+  "submissionLimit": 4,
+  "ledgerWindow": 4,
+  "steps": [
+    { "id": "P01", "from": "A", "to": "B", "amountDrops": "1000000", "period": 1 },
+    { "id": "P02", "from": "A", "to": "B", "amountDrops": "250000", "period": 1 },
+    { "id": "P03", "from": "B", "to": "A", "amountDrops": "400000", "period": 2 },
+    { "id": "P04", "from": "A", "to": "B", "amountDrops": "100000", "period": 2 }
+  ]
+}

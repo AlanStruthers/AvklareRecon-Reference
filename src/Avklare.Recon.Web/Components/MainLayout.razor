@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+@using Avklare.Recon.Web.Demonstration
+@inject NavigationManager Navigation
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="/">AVKLARE <span>RECON</span></a><span class="environment">TESTNET · APPLICATION FOUNDATION</span>
+<AuthorizeView><Authorized Context="auth"><span>@auth.User.Identity?.Name</span><form method="post" action="/auth/logout"><AntiforgeryToken /><button class="quiet" type="submit">Sign out</button></form></Authorized><NotAuthorized><a href="/account/login">Sign in</a></NotAuthorized></AuthorizeView></header>
+<div class="workspace"><nav aria-label="Primary navigation"><p class="nav-label">WORKSPACE</p>
+<NavLink href="/" Match="NavLinkMatch.All">Overview</NavLink><NavLink href="/wallets">Wallets</NavLink><NavLink href="/reconciliation">Reconciliation</NavLink>
+<NavLink href="@(InSandbox ? "/demo-sandbox?view=statements" : "/statements")">Statements</NavLink>
+<NavLink href="@(InSandbox ? "/demo-sandbox?view=evidence" : "/evidence")">Evidence</NavLink>
+<NavLink href="/settings">Settings</NavLink>
+<div class="nav-note">One workspace.<br />Individual accounts.<br />Read-only samples.</div></nav><main id="content" tabindex="-1">@Body</main></div>
+<footer>Avklare Recon · Educational reference application · No production financial assurance</footer>
+
+@code {
+    private bool InSandbox => new PathString(new Uri(Navigation.Uri).AbsolutePath)
+        .StartsWithSegments(PrivateDemoSandbox.Path);
+}

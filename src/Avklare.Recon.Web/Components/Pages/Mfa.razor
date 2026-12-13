@@ -1,0 +1,4 @@
+@page "/account/mfa"
+@attribute [AllowAnonymous]
+<PageHeader Title="Verify your sign-in" Description="Enter an authenticator code or an unused recovery code." />
+<section class="panel compact"><form method="post" action="/auth/mfa"><AntiforgeryToken /><FormField Name="code" Label="Verification code" MaxLength="64" Autocomplete="one-time-code" /><label for="method">Verification method</label><select id="method" name="method"><option value="authenticator">Authenticator</option><option value="recovery">Recovery code</option></select><button type="submit">Verify sign-in</button></form></section>

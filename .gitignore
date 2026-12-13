@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+/tools/xrpl-codec/node_modules/
+/tools/managed-wallet/node_modules/
+.vs/
+TestResults/
+
+/.local/

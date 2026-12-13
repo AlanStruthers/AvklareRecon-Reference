@@ -1,0 +1,8 @@
+{
+  "name": "avklare-managed-testnet-wallet",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test generate.test.mjs" },
+  "engines": { "node": "^22.0.0 || ^24.0.0" },
+  "dependencies": { "ripple-keypairs": "3.1.0" }
+}

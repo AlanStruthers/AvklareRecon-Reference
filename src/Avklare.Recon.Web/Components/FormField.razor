@@ -1,0 +1,12 @@
+<label for="@Id">@Label</label><input id="@Id" name="@Name" type="@Type" value="@Value" required="@Required" maxlength="@MaxLength" autocomplete="@Autocomplete" />
+@code {
+private readonly string suffix=Guid.NewGuid().ToString("N");
+private string Id=>Name+"-"+suffix;
+[Parameter,EditorRequired] public string Name {get;set;}="";
+[Parameter,EditorRequired] public string Label {get;set;}="";
+[Parameter] public string Type {get;set;}="text";
+[Parameter] public string? Value {get;set;}
+[Parameter] public bool Required {get;set;}=true;
+[Parameter] public int MaxLength {get;set;}=256;
+[Parameter] public string Autocomplete {get;set;}="off";
+}

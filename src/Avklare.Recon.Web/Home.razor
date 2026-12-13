@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Avklare Recon</title>
+    <link rel="stylesheet" href="/app.css" />
+    <HeadOutlet />
+</head>
+<body>
+    <Router AppAssembly="typeof(Home).Assembly">
+        <Found Context="routeData"><AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)"><NotAuthorized><LayoutView Layout="typeof(MainLayout)"><h1>Access restricted</h1><p>Sign in with an active account. Account administration requires MFA.</p><a href="/account/login">Sign in</a></LayoutView></NotAuthorized></AuthorizeRouteView></Found>
+        <NotFound><LayoutView Layout="typeof(MainLayout)"><h1>Page unavailable</h1><p>This resource is not exposed by the application foundation.</p></LayoutView></NotFound>
+    </Router>
+</body>
+</html>

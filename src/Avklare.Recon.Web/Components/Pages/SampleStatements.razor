@@ -1,0 +1,25 @@
+@page "/statements"
+@using Avklare.Recon.Web.Demonstration
+
+<PageHeader Title="Statements" Description="Download a CAMT.053 sample for either fictional wallet." />
+
+<FinancialTable Caption="Sample CAMT.053 files">
+    <Header>
+        <tr><th scope="col">Wallet</th><th scope="col">Covered period</th><th scope="col">File</th></tr>
+    </Header>
+    <ChildContent>
+        @foreach (var role in NativeXrpSample.WalletRoles)
+        {
+            <tr>
+                <th scope="row">Wallet @role</th>
+                <td>@NativeXrpSampleFiles.PeriodLabel, @NativeXrpSampleFiles.DateLabel</td>
+                <td><a href="@NativeXrpSampleFiles.DownloadPath(role, InSandbox)"
+                       aria-label="@($"Download sample CAMT.053 for Wallet {role}")">Download sample CAMT.053</a></td>
+            </tr>
+        }
+    </ChildContent>
+</FinancialTable>
+
+@code {
+    [Parameter] public bool InSandbox { get; set; }
+}

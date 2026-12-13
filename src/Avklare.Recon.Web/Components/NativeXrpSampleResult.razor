@@ -1,0 +1,142 @@
+@using Avklare.Recon.Application
+@using Avklare.Recon.Core
+@using Avklare.Recon.Web.Demonstration
+
+@if (Wallets.Count > 0)
+{
+    var interval = Wallets[0].Result.Capture.Scope.Interval;
+    <section class="panel" aria-labelledby="sample-result">
+        <h2 id="sample-result">What we found</h2>
+        <p>@SampleFinding</p>
+        <p>@HistoryFinding</p>
+        <p>This offline sample cannot issue statements because its evidence has not been sealed.</p>
+    </section>
+
+    <details id="sample-details" open>
+        <summary>See how we checked</summary>
+        <section class="panel">
+            <h2>Balance agreement</h2>
+            <p>Fixture movements @interval.First–@interval.Last. Balances use separate fixture observations at @interval.OpeningBoundary and @interval.Last.</p>
+            <FinancialTable Caption="Native XRP balances in drops">
+                <Header><tr><th scope="col">Wallet</th><th scope="col">Opening</th><th scope="col">Net movement</th><th scope="col">Calculated close</th><th scope="col">Observed close</th><th scope="col">Difference</th><th scope="col">Agreement</th></tr></Header>
+                <ChildContent>
+                    @foreach (var wallet in Wallets)
+                    {
+                        var balance = wallet.Result.Balance;
+                        <tr><th scope="row">@wallet.Role</th><td>@Amount(balance.Opening?.Quantity)</td><td>@balance.CapturedMovementTotal</td>
+                            <td>@Amount(balance.CalculatedClosing)</td><td>@Amount(balance.ObservedClosing?.Quantity)</td>
+                            <td>@Amount(balance.Difference)</td><td>@Agreement(balance.Status)</td></tr>
+                    }
+                </ChildContent>
+            </FinancialTable>
+            <p>Difference is the observed closing balance minus the calculated closing balance.</p>
+        </section>
+
+        <section class="panel">
+            <h2>Captured transactions</h2>
+            <FinancialTable Caption="Synthetic payments and fee movements by wallet">
+                <Header><tr><th scope="col">Fixture sequence</th><th scope="col">Transaction</th><th scope="col">Wallet</th><th scope="col">Movement</th><th scope="col">Drops</th></tr></Header>
+                <ChildContent>
+                    @foreach (var entry in Wallets.SelectMany(wallet => wallet.Result.Capture.Records.SelectMany(record =>
+                        wallet.Result.Capture.Movements.Where(move => move.Id.Evidence == record.Id)
+                            .Select(move => new { Record = record, Wallet = wallet.Role, Move = move })))
+                        .OrderBy(entry => entry.Record.Sequence).ThenBy(entry => entry.Wallet, StringComparer.Ordinal))
+                    {
+                        <tr><td>@entry.Record.Sequence</td><th scope="row">@entry.Record.Id.Value</th><td>@entry.Wallet</td>
+                            <td>@entry.Move.Id.Component</td><td>@entry.Move.Quantity</td></tr>
+                    }
+                </ChildContent>
+            </FinancialTable>
+        </section>
+
+        <section class="panel">
+            <h2>History and statement eligibility</h2>
+            <FinancialTable Caption="Evidence assessments for the selected fixture interval">
+                <Header><tr><th scope="col">Wallet</th><th scope="col">History coverage</th><th scope="col">Evidence</th><th scope="col">Verified statement</th><th scope="col">Demonstration statement</th></tr></Header>
+                <ChildContent>
+                    @foreach (var wallet in Wallets)
+                    {
+                        <tr><th scope="row">@wallet.Role</th><td>@wallet.Result.Coverage.Status</td><td>@HistoryDetail(wallet.Result)</td>
+                            <td>@Eligibility(wallet.VerifiedEligibility)</td><td>@Eligibility(wallet.DemonstrationEligibility)</td></tr>
+                    }
+                </ChildContent>
+            </FinancialTable>
+            <p>Sample evidence is synthetic. Issuance requires a sealed durable capture and the applicable statement evidence and authorization.</p>
+        </section>
+    </details>
+    <section class="panel" aria-labelledby="statement-preview">
+        <h2 id="statement-preview">Statement preview</h2>
+        <p>This preview summarizes the selected sample's captured activity. No statement was issued.</p>
+        @if (SampleDownloadUrl is not null)
+        {
+            <p>@NativeXrpSampleFiles.PeriodLabel · @NativeXrpSampleFiles.DateLabel. The sample file reports amounts in XRP. One XRP equals 1,000,000 drops.</p>
+            <p><a href="@SampleDownloadUrl">Download sample CAMT.053</a></p>
+        }
+        <FinancialTable Caption="Sample statement balances in XRP drops">
+            <Header><tr><th scope="col">Wallet</th><th scope="col">Opening balance</th><th scope="col">Net activity</th><th scope="col">Calculated closing balance</th></tr></Header>
+            <ChildContent>
+                @foreach (var wallet in Wallets)
+                {
+                    var balance = wallet.Result.Balance;
+                    <tr><th scope="row">Wallet @wallet.Role</th><td>@Amount(balance.Opening?.Quantity)</td>
+                        <td>@balance.CapturedMovementTotal</td><td>@Amount(balance.CalculatedClosing)</td></tr>
+                }
+            </ChildContent>
+        </FinancialTable>
+    </section>
+
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SampleWallet> Wallets { get; set; } = [];
+    [Parameter, EditorRequired] public SampleCondition Condition { get; set; }
+    [Parameter] public string? SampleDownloadUrl { get; set; }
+
+    private string SampleFinding => Wallets.Count == 1
+        ? Wallets[0].Result.Balance.Status switch
+        {
+            BalanceStatus.Agree => $"Wallet {Wallets[0].Role}'s calculated closing balance matches its observed closing balance.",
+            BalanceStatus.Disagree => $"Wallet {Wallets[0].Role}'s calculated closing balance differs from its observed closing balance.",
+            _ => $"The observed closing balance is unavailable for Wallet {Wallets[0].Role}."
+        }
+        : Condition switch
+    {
+        SampleCondition.MissingRecord => "One sample payment is missing. Both closing balances differ from the calculated amounts.",
+        SampleCondition.Discrepancy => "The observed closing balance for Wallet A is one drop higher than calculated. Wallet B matches exactly.",
+        SampleCondition.MissingClosing => "The observed closing balance for Wallet A is missing, so its calculated balance cannot be checked. Wallet B matches exactly.",
+        _ => "Both calculated closing balances match the observed balances exactly."
+    };
+
+    private string HistoryFinding => (Wallets.Count, Condition) switch
+    {
+        (1, SampleCondition.MissingRecord) => $"A sample payment is missing from Wallet {Wallets[0].Role}'s transaction history.",
+        (1, _) => $"History completeness is unknown for Wallet {Wallets[0].Role}.",
+        (_, SampleCondition.MissingRecord) => "Both wallets have incomplete transaction history.",
+        _ => "History completeness is unknown for both wallets."
+    };
+
+    private static string Amount(ExactQuantity? value) => value?.ToString() ?? "Unavailable";
+
+    private static string Agreement(BalanceStatus status) => status switch
+    {
+        BalanceStatus.Agree => "Agrees",
+        BalanceStatus.Disagree => "Discrepancy",
+        _ => "Unknown"
+    };
+
+    private static string HistoryDetail(ReconciliationResult result)
+    {
+        var gaps = result.Capture.Coverage!.KnownGaps;
+        return gaps.IsEmpty ? "Independent record set and durable capture unverified"
+            : $"Missing fixture sequence {gaps[0].First}. Durable capture unverified.";
+    }
+
+    private static string Eligibility(StatementEligibilityStatus status) => status switch
+    {
+        StatementEligibilityStatus.InvalidEvidence => "Blocked · capture not sealed",
+        StatementEligibilityStatus.BalanceNotAgreed => "Blocked · balance not agreed",
+        StatementEligibilityStatus.InsufficientHistory => "Blocked · insufficient history",
+        StatementEligibilityStatus.Eligible => "Evidence criteria met",
+        _ => "Unavailable"
+    };
+}

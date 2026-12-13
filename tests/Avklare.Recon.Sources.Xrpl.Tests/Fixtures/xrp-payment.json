@@ -1,0 +1,56 @@
+{
+    "hash":  "0000000000000000000000000000000000000000000000000000000000000001",
+    "ledger_index":  21562896,
+    "validated":  true,
+    "tx_json":  {
+                    "Account":  "fixture-sender",
+                    "Destination":  "fixture-receiver",
+                    "TransactionType":  "Payment",
+                    "Fee":  "10",
+                    "DeliverMax":  "10000000"
+                },
+    "meta":  {
+                 "AffectedNodes":  [
+                                       {
+                                           "ModifiedNode":  {
+                                                                "FinalFields":  {
+                                                                                    "Account":  "fixture-sender",
+                                                                                    "Balance":  "89999990",
+                                                                                    "Flags":  0,
+                                                                                    "OwnerCount":  0,
+                                                                                    "Sequence":  21562549
+                                                                                },
+                                                                "LedgerEntryType":  "AccountRoot",
+                                                                "LedgerIndex":  "A5693F7D42292C66A7B6077339DC1D0CE74EBC404D4B5240D9F0B6278BCF4FA4",
+                                                                "PreviousFields":  {
+                                                                                       "Balance":  "100000000",
+                                                                                       "Sequence":  21562548
+                                                                                   },
+                                                                "PreviousTxnID":  "5D378630B01ABA7A7D8343B660BB41B8B74C30FBFAFD2A77B7602897BA81D53A",
+                                                                "PreviousTxnLgrSeq":  21562548
+                                                            }
+                                       },
+                                       {
+                                           "ModifiedNode":  {
+                                                                "FinalFields":  {
+                                                                                    "Account":  "fixture-receiver",
+                                                                                    "Balance":  "110000000",
+                                                                                    "Flags":  0,
+                                                                                    "OwnerCount":  0,
+                                                                                    "Sequence":  21562548
+                                                                                },
+                                                                "LedgerEntryType":  "AccountRoot",
+                                                                "LedgerIndex":  "FFFA21ACAEEDA0AA4D52C8D221DE86C56866ABBCF3E70A5AC731B20104F30EBC",
+                                                                "PreviousFields":  {
+                                                                                       "Balance":  "100000000"
+                                                                                   },
+                                                                "PreviousTxnID":  "1422547F8EAEE1D8AA0230E9AE8971CA27056CD267EA02C1E442DC630461B9C8",
+                                                                "PreviousTxnLgrSeq":  21562548
+                                                            }
+                                       }
+                                   ],
+                 "TransactionIndex":  0,
+                 "TransactionResult":  "tesSUCCESS",
+                 "delivered_amount":  "10000000"
+             }
+}

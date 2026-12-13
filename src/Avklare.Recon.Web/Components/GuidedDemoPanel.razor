@@ -1,0 +1,159 @@
+@using Avklare.Recon.Application
+@using Avklare.Recon.Core
+@using Avklare.Recon.Data
+@using Avklare.Recon.Web.Demonstration
+@using Avklare.Recon.Web.Portfolio
+@using Microsoft.Data.SqlClient
+@inject GuidedDemo Demo
+@inject PortfolioSession Session
+@inject IHttpContextAccessor Request
+
+<section class="panel" id="guided-demo">
+    <h2>3. Capture and reconcile the sample payments</h2>
+    <p>Run the four Mission 019 payments through the offline ledger fixture. The results are stored with the two funding receipts.</p>
+    @if (Notice is not null)
+    {
+        <p role="alert">@Notice</p>
+    }
+    @if (CanRun && Eligible.Count >= 2)
+    {
+        <form method="post" action="/wallets/managed/demo/run" class="reconciliation-filters">
+            <AntiforgeryToken />
+            <input type="hidden" name="RunId" value="@NewRun" />
+            @foreach (var role in new[] { "A", "B" })
+            {
+                <div>
+                    <label for="@($"guided-{role}")">Wallet @role</label>
+                    <select id="@($"guided-{role}")" name="@($"Funding{role}")" required>
+                        <option value="">Select a funded wallet</option>
+                        @foreach (var wallet in Eligible)
+                        {
+                            <option value="@wallet.OperationId">@wallet.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+            <button type="submit">Run and save reconciliation</button>
+        </form>
+    }
+    else if (CanRun)
+    {
+        <p>Two unused wallets need attributable offline funding of at least 10 XRP each. <a href="#demo-funding">Check wallet funding</a>.</p>
+    }
+    @if (Runs.Count > 0)
+    {
+        <h3>Saved demonstrations</h3>
+        <ul>
+            @foreach (var run in Runs)
+            {
+                <li><a href="/wallets/managed?demoRun=@run.RunId#demo-result">@run.RecordedUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture) · @run.RunId</a></li>
+            }
+        </ul>
+    }
+</section>
+
+@if (Result is { } captured)
+{
+    <section class="panel" id="demo-result">
+        <h2>Saved reconciliation</h2>
+        <p>Offline fixture evidence · @captured.RunId</p>
+        <details>
+            <summary>Funding evidence used for this run</summary>
+            @foreach (var funding in captured.Funding)
+            {
+                <p>Wallet @funding.Role · @funding.DeliveredDrops drops at ledger @funding.LedgerIndex<br />
+                    <span class="wallet-address">@funding.TransactionHash</span></p>
+            }
+        </details>
+        <FinancialTable Caption="Balances and evidence outcomes for synthetic sequences 101–104">
+            <Header><tr><th scope="col">Wallet</th><th scope="col">Opening drops</th><th scope="col">Net movement</th><th scope="col">Calculated close</th>
+                <th scope="col">Observed close</th><th scope="col">Difference</th><th scope="col">Balance</th><th scope="col">History</th></tr></Header>
+            <ChildContent>
+                @foreach (var wallet in captured.Wallets)
+                {
+                    var balance = wallet.Result.Balance;
+                    <tr><th scope="row">@wallet.Role</th><td>@balance.Opening?.Quantity</td><td>@balance.CapturedMovementTotal</td>
+                        <td>@balance.CalculatedClosing</td><td>@balance.ObservedClosing?.Quantity</td><td>@balance.Difference</td>
+                        <td>@balance.Status</td><td>@wallet.Result.Coverage.Status</td></tr>
+                }
+            </ChildContent>
+        </FinancialTable>
+        <FinancialTable Caption="Captured sample payments and sender fees in drops">
+            <Header><tr><th scope="col">Step</th><th scope="col">Sequence</th><th scope="col">From</th><th scope="col">To</th>
+                <th scope="col">Delivery</th><th scope="col">Fee</th><th scope="col">Evidence ID</th></tr></Header>
+            <ChildContent>
+                @foreach (var payment in captured.Payments)
+                {
+                    <tr><th scope="row">@payment.Step</th><td>@payment.Sequence</td><td>@payment.From</td><td>@payment.To</td>
+                        <td>@payment.AmountDrops</td><td>@payment.FeeDrops</td><td class="wallet-address">@payment.Id</td></tr>
+                }
+            </ChildContent>
+        </FinancialTable>
+        <p>Verified and demonstration statements are blocked. The saved fixture capture has no financial seal or independent source record set.</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ManagedOperation> Operations { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<PortfolioWallet> Wallets { get; set; } = [];
+    [Parameter] public string? RequestedRun { get; set; }
+    [Parameter] public string? Problem { get; set; }
+
+    private Guid NewRun { get; } = Guid.NewGuid();
+    private IReadOnlyList<DemoCaptureRow> Runs = [];
+    private IReadOnlyList<(Guid OperationId, string Label)> Eligible = [];
+    private GuidedResult? Result;
+    private string? Notice;
+    private bool CanRun;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        CanRun = Session.CanWrite;
+        Notice = Problem switch
+        {
+            "selection" => "Select two different funded wallets and try again.",
+            "funding" => "Funding or wallet details changed. Refresh and check the current fixture receipts.",
+            "already-used" => "A wallet is already in a saved demonstration. Open that result or select two unused wallets.",
+            "capacity" => "The demonstration has reached its storage limit. Existing results are still available.",
+            "installation" => "The operator must apply the guided demonstration database release.",
+            "pending" => "The request timed out. Check the saved results before trying again.",
+            "evidence" => "The fixture evidence could not be verified. Preserve the receipts and contact the operator.",
+            _ => null
+        };
+        try
+        {
+            Runs = await Demo.ReadAsync(Session.Actor, null, Request.HttpContext?.RequestAborted ?? CancellationToken.None);
+        }
+        catch (SqlException error) when (error.Number == 2812)
+        {
+            CanRun = false;
+            Notice = "The operator must apply the guided demonstration database release.";
+            return;
+        }
+        var used = Runs.SelectMany(run => new[] { run.FundingA, run.FundingB }).ToHashSet();
+        Eligible = (from op in Operations
+                    where op is { State: "Done", Receipt: "Acknowledged", Observation: "Attributable", HasRetired: false, Live: false }
+                        && !used.Contains(op.OperationId) &&
+                        long.TryParse(op.DeliveredDrops, System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount >= 10_000_000
+                    join wallet in Wallets on op.WalletId equals wallet.WalletId
+                    where wallet.State == "Pending" && wallet.Version == op.Version
+                    select (op.OperationId, wallet.Label)).ToArray();
+        if (RequestedRun is null)
+            return;
+        var row = Guid.TryParseExact(RequestedRun, "D", out var runId) ? Runs.SingleOrDefault(run => run.RunId == runId) : null;
+        if (row is null)
+        {
+            Notice = "This saved demonstration is unavailable. Choose a result from your saved demonstrations.";
+            return;
+        }
+        try
+        {
+            Result = GuidedDemo.Replay(row);
+        }
+        catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException)
+        {
+            Notice = "The retained evidence could not be reproduced. Contact the operator.";
+        }
+    }
+}

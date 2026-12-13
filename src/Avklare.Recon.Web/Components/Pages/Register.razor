@@ -1,0 +1,5 @@
+@page "/account/register"
+@attribute [AllowAnonymous]
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@if(!Configuration.GetValue<bool>("Identity:AllowSelfRegistration")) { <PageHeader Title="Registration unavailable" Description="Self-registration is disabled. Contact an administrator for an account." /> }
+else { <PageHeader Title="Request an account" Description="Requests receive Viewer access only after manual verification and activation." /><section class="panel compact"><form method="post" action="/auth/register"><AntiforgeryToken /><FormField Name="login" Label="Account name" /><FormField Name="displayName" Label="Display name" MaxLength="120" /><FormField Name="password" Label="Password (at least 15 characters)" Type="password" Autocomplete="new-password" /><button type="submit">Request account</button></form></section> }

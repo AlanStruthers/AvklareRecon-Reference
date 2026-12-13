@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Avklare.Recon.Core/Avklare.Recon.Core.csproj" />
+  </ItemGroup>
+</Project>

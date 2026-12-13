@@ -1,0 +1,2 @@
+tests/Avklare.Recon.Formats.Tests/Fixtures/camt053-golden.xml -text
+src/Avklare.Recon.Web/Demonstration/Samples/*.xml -text

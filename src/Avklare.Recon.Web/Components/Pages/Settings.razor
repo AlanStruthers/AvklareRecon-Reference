@@ -1,0 +1,14 @@
+@page "/settings"
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> Users
+@inject AuthenticationStateProvider Authentication
+<PageHeader Title="Settings" Description="Your individual account and security settings." />
+@if(User is not null){
+<div class="settings-grid"><section class="panel"><h2>Profile</h2><p>Account: <strong>@User.UserName</strong></p><form method="post" action="/auth/profile"><AntiforgeryToken /><FormField Name="displayName" Label="Display name" Value="@User.DisplayName" MaxLength="120" /><button type="submit">Save profile</button></form></section>
+<section class="panel"><h2>Password</h2><form method="post" action="/auth/password"><AntiforgeryToken /><FormField Name="password" Label="Current password" Type="password" Autocomplete="current-password" /><FormField Name="replacement" Label="New password (at least 15 characters)" Type="password" Autocomplete="new-password" /><button type="submit">Change password and revoke sessions</button></form></section>
+<section class="panel"><h2>Authenticator MFA</h2><p>Status: @(User.TwoFactorEnabled ? "Enabled" : "Not enrolled")</p>
+@if(!User.TwoFactorEnabled){<form method="post" action="/auth/mfa/start"><AntiforgeryToken /><FormField Name="password" Label="Confirm password to begin enrollment" Type="password" Autocomplete="current-password" /><button type="submit">Set up authenticator</button></form>}
+else {<form method="post" action="/auth/mfa/recovery-codes"><AntiforgeryToken /><FormField Name="password" Label="Confirm password" Type="password" Autocomplete="current-password" /><FormField Name="code" Label="Current authenticator code" MaxLength="12" /><button type="submit">Replace recovery codes</button></form><p>Lost authenticator access requires an unused recovery code or a verified manual recovery handoff.</p>}
+</section><section class="panel"><h2>Sessions</h2><p>Revocation invalidates every existing sign-in for this account.</p><form method="post" action="/auth/revoke"><AntiforgeryToken /><button type="submit">Sign out everywhere</button></form></section></div>
+<AuthorizeView Policy="@AccessPolicies.ManageAccounts"><Authorized><section class="panel"><h2>Administration</h2><a href="/settings/accounts">Manage accounts</a><p>Account administration does not grant access to other users’ personal financial resources.</p></section></Authorized><NotAuthorized><p>Administrator operations require an Administrator account and a completed MFA sign-in.</p></NotAuthorized></AuthorizeView>
+}
+@code { private ApplicationUser? User; protected override async Task OnInitializedAsync() { User=await Users.GetUserAsync((await Authentication.GetAuthenticationStateAsync()).User); } }

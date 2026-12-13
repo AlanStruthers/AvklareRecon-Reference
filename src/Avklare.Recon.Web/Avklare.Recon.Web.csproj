@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>Avklare.Recon.Web.Development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Avklare.Recon.Web.Tests" />
+    <EmbeddedResource Include="../../tools/native-xrp-scenarios/plan.json" LogicalName="Mission019.NativeXrpPlan.json" />
+    <EmbeddedResource Include="Demonstration/Samples/*.xml" LogicalName="DemoSamples.%(Filename)%(Extension)" />
+    <ProjectReference Include="../Avklare.Recon.Application/Avklare.Recon.Application.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Data/Avklare.Recon.Data.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Formats/Avklare.Recon.Formats.csproj" />
+    <ProjectReference Include="../Avklare.Recon.Sources.Xrpl/Avklare.Recon.Sources.Xrpl.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.18" />
+  </ItemGroup>
+</Project>

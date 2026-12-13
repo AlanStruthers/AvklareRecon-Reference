@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Avklare.Recon.Core/Avklare.Recon.Core.csproj" />
+    <Project Path="src/Avklare.Recon.Application/Avklare.Recon.Application.csproj" />
+    <Project Path="src/Avklare.Recon.Data/Avklare.Recon.Data.csproj" />
+    <Project Path="src/Avklare.Recon.Sources.Xrpl/Avklare.Recon.Sources.Xrpl.csproj" />
+    <Project Path="src/Avklare.Recon.Formats/Avklare.Recon.Formats.csproj" />
+    <Project Path="src/Avklare.Recon.Web/Avklare.Recon.Web.csproj" />
+    <Project Path="src/Avklare.Recon.Cli/Avklare.Recon.Cli.csproj" />
+    <Project Path="src/Avklare.Recon.Migrations/Avklare.Recon.Migrations.csproj" />
+    <Project Path="src/Avklare.Recon.Opening.Worker/Avklare.Recon.Opening.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Avklare.Recon.Core.Tests/Avklare.Recon.Core.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Application.Tests/Avklare.Recon.Application.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Data.Tests/Avklare.Recon.Data.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Formats.Tests/Avklare.Recon.Formats.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Sources.Xrpl.Tests/Avklare.Recon.Sources.Xrpl.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Deployment.Tests/Avklare.Recon.Deployment.Tests.csproj" />
+    <Project Path="tests/Avklare.Recon.Web.Tests/Avklare.Recon.Web.Tests.csproj" />
+  </Folder>
+</Solution>

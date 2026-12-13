@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "Avklare Recon Web",
+    "Projects": [
+      {
+        "Path": "src\\Avklare.Recon.Web\\Avklare.Recon.Web.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

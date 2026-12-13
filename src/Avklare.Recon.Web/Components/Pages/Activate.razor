@@ -1,0 +1,4 @@
+@page "/account/activate"
+@attribute [AllowAnonymous]
+<PageHeader Title="Activate or recover an account" Description="Use the private, time-limited token supplied by your administrator or operator." />
+<section class="panel compact"><form method="post" action="/auth/activate"><AntiforgeryToken /><FormField Name="login" Label="Account name" Autocomplete="username" /><label for="token">Private activation token</label><textarea id="token" name="token" required maxlength="8192" autocomplete="off"></textarea><FormField Name="password" Label="New password (at least 15 characters)" Type="password" Autocomplete="new-password" /><button type="submit">Activate account</button></form><p>Activation does not verify email ownership. Tokens belong in this form, never in a public link.</p></section>

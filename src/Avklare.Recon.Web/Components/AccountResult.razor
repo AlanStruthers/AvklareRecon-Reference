@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Account operation · Avklare Recon</title><link rel="stylesheet" href="/app.css" /></head><body>
+<header class="topbar"><a class="brand" href="/">AVKLARE <span>RECON</span></a><span class="environment">PRIVATE ACCOUNT OPERATION</span></header>
+<main class="result"><h1>Account operation</h1><p role="status">@Message</p>
+@if(Secret is not null){<p>Keep this material private. It is not included in application logs.</p><pre class="secret">@Secret</pre>}
+@if(EnableMfa){<form method="post" action="/auth/mfa/enable"><AntiforgeryToken /><FormField Name="code" Label="Current authenticator code" MaxLength="12" /><button type="submit">Confirm authenticator</button></form>}
+<p><a href="/settings">Account settings</a> · <a href="/account/login">Sign in</a> · <a href="/">Overview</a></p></main></body></html>
+@code { [Parameter] public string Message {get;set;}=""; [Parameter] public string? Secret {get;set;} [Parameter] public bool EnableMfa {get;set;} }

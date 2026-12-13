@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Avklare.Recon.Data/Avklare.Recon.Data.csproj" />
+    <EmbeddedResource Include="Scripts/*.sql" />
+    <EmbeddedResource Include="manifest.json" />
+    <InternalsVisibleTo Include="Avklare.Recon.Deployment.Tests" />
+    <InternalsVisibleTo Include="Avklare.Recon.Web.Tests" />
+  </ItemGroup>
+</Project>

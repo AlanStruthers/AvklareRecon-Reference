@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Avklare.Recon.Deployment.Tests" />
+    <InternalsVisibleTo Include="Avklare.Recon.Web.Tests" />
+    <InternalsVisibleTo Include="Avklare.Recon.Web" />
+    <ProjectReference Include="../Avklare.Recon.Application/Avklare.Recon.Application.csproj" />
+    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="dbup-sqlserver" Version="7.2.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <EmbeddedResource Include="Migrations/*.sql" />
+    <EmbeddedResource Include="Security/*.json" />
+  </ItemGroup>
+</Project>

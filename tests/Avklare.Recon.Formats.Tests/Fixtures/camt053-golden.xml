@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>12345678123456789abcdef012345678</MsgId>
+      <CreDtTm>2026-11-03T04:05:06.1234567Z</CreDtTm>
+      <AddtlInf>Demonstration</AddtlInf>
+    </GrpHdr>
+    <Stmt>
+      <Id>12345678123456789abcdef012345678</Id>
+      <ElctrncSeqNb>42</ElctrncSeqNb>
+      <CreDtTm>2026-11-03T04:05:06.1234567Z</CreDtTm>
+      <FrToDt>
+        <FrDtTm>2026-11-01T00:00:00Z</FrDtTm>
+        <ToDtTm>2026-11-02T00:00:00Z</ToDtTm>
+      </FrToDt>
+      <Acct>
+        <Id>
+          <Othr>
+            <Id>AC-42</Id>
+          </Othr>
+        </Id>
+        <Ccy>USD</Ccy>
+        <Nm>Fixture &amp; Co</Nm>
+      </Acct>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>OPBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="USD">0</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-11-01T00:00:00Z</DtTm>
+        </Dt>
+      </Bal>
+      <Bal>
+        <Tp>
+          <CdOrPrtry>
+            <Cd>CLBD</Cd>
+          </CdOrPrtry>
+        </Tp>
+        <Amt Ccy="USD">0.00001</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt>
+          <DtTm>2026-11-02T00:00:00Z</DtTm>
+        </Dt>
+      </Bal>
+      <Ntry>
+        <NtryRef>E1</NtryRef>
+        <Amt Ccy="USD">0.00001</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>booked</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 101, record 1, evidence event-1</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <NtryRef>E2</NtryRef>
+        <Amt Ccy="USD">0</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BkTxCd>
+          <Prtry>
+            <Cd>booked</Cd>
+          </Prtry>
+        </BkTxCd>
+        <AddtlNtryInf>Sequence 102, record 2, evidence event-2</AddtlNtryInf>
+      </Ntry>
+      <AddtlStmtInf>Demonstration</AddtlStmtInf>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

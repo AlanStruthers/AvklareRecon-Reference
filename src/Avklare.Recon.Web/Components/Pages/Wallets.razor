@@ -1,0 +1,39 @@
+@page "/wallets"
+@using Avklare.Recon.Application
+@using Avklare.Recon.Web.Demonstration
+@using Avklare.Recon.Web.Portfolio
+@inject IWalletPortfolio Portfolio
+@inject PortfolioSession Session
+@inject ManagedWalletSettings Managed
+<PageHeader Title="Wallet portfolio" Description="Your public Testnet addresses and customer opening declarations." />
+<section class="panel">
+    <h2>Demo wallets</h2>
+    <p>Two fictional XRP wallets with four sample payments across two periods.</p>
+    <ul>
+        @foreach (var role in NativeXrpSample.WalletRoles)
+        {
+            <li><a href="@($"{NativeXrpSample.BaselinePath(role)}#sample-result")">Wallet @role</a></li>
+        }
+    </ul>
+    <a href="/reconciliation?period=all&amp;condition=baseline#sample-result">View the sample reconciliation</a>
+</section>
+
+@if(Session.CanWrite){<p><a class="button" href="/wallets/add">Add wallet</a></p>}
+@if(Managed.Enabled){<p><a href="/wallets/managed">Managed Testnet wallets</a></p>}
+@if (Items.Count > 0 || Session.CanWrite)
+{
+<section class="panel"><h2>Personal wallets</h2><p>Registration does not prove control or account existence. Ledger continuity and opening boundaries remain unestablished.</p>
+@if(Items.Count==0){<p>No personal wallets. Add an existing classic public Testnet address to begin.</p>}
+else {<div class="table-scroll"><table><thead><tr><th>Wallet</th><th>Address</th><th>State</th><th>Opening date (UTC)</th><th>Opening information</th></tr></thead><tbody>
+@foreach(var w in Items){<tr><td><a href="/wallets/@w.WalletId">@w.Label</a></td><td class="wallet-address">@w.Address</td><td>@w.State</td><td>@w.OpeningDate.ToString("yyyy-MM-dd")</td><td>@(w.Balances=="[]"?"Unknown — no balances declared":"Customer declared") · @w.BoundaryStatus</td></tr>}
+</tbody></table></div>}</section>
+}
+
+@code {
+    private IReadOnlyList<PortfolioWallet> Items = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Items = await Portfolio.ReadAsync(Session.Actor);
+    }
+}

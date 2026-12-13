@@ -1,0 +1,7 @@
+@page "/account/login"
+@attribute [AllowAnonymous]
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+<PageHeader Title="Sign in" Description="Use your individual workspace account." />
+<section class="panel compact"><form method="post" action="/auth/login"><AntiforgeryToken /><FormField Name="login" Label="Account name" Autocomplete="username" /><FormField Name="password" Label="Password" Type="password" Autocomplete="current-password" /><input type="hidden" name="returnUrl" value="@ReturnUrl" /><button type="submit">Sign in</button></form><p><a href="/account/activate">Activate or recover an account</a></p><p>Accounts are provisioned by an administrator. Contact the operator for a private recovery handoff.</p>
+@if(Configuration.GetValue<bool>("Identity:AllowSelfRegistration")){<a href="/account/register">Request an account</a>}</section>
+@code { [SupplyParameterFromQuery(Name="ReturnUrl")] public string? ReturnUrl {get;set;} }
